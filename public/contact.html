@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EventGo - Contact</title>
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .error {
+      border-color: red;
+    }
+    .success {
+      border-color: green;
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<nav class="navbar navbar-expand-lg" style="background-color:#2E86C1;">
+  <div class="container">
+    <a class="navbar-brand text-white fw-bold" href="index.html">EventGo</a>
+    <button class="navbar-toggler bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav ms-auto align-items-center">
+        <li class="nav-item"><a class="nav-link text-white" href="index.html">Home</a></li>
+        <li class="nav-item"><a class="nav-link text-white" href="events.html">Events</a></li>
+        <li class="nav-item"><a class="nav-link text-white" href="mytickets.html">My Tickets</a></li>
+        <li class="nav-item">
+          <a class="nav-link text-white" href="cart.html">Cart
+            <span id="cart-count" class="badge bg-light text-dark ms-1">0</span>
+          </a>
+        </li>
+        <li class="nav-item"><a class="nav-link text-white" href="checkout.html">Checkout</a></li>
+        <li class="nav-item"><a class="nav-link text-white" href="contact.html">Contact</a></li>
+      </ul>
+            <button id="theme-toggle" class="btn btn-light btn-sm">Dark Mode</button> 
+    </div>
+  </div>
+</nav>
+
+<main class="container my-5">
+  <h1 class="fw-bold mb-4">Contact Us</h1>
+  <p class="mb-4">Have a question? Send us a message.</p>
+
+  <form id="contact-form" novalidate>
+    <div class="mb-3">
+      <label for="name" class="form-label">Name</label>
+      <input type="text" class="form-control" id="name" placeholder="Your name">
+    </div>
+    <div class="mb-3">
+      <label for="email" class="form-label">Email</label>
+      <input type="email" class="form-control" id="email" placeholder="you@example.com">
+    </div>
+    <div class="mb-3">
+      <label for="message" class="form-label">Message</label>
+      <textarea class="form-control" id="message" rows="5" placeholder="Your message"></textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Send Message</button>
+  </form>
+  <h3 class="mt-5">Find Us on Map</h3>
+  <div class="map-container mt-2">
+  <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d80193.33476385204!2d71.30916699594363!3d51.0892377212329!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x424585ab58fe739f%3A0x25e86c2d9a963a6e!2sNur%20Alem%20Museum%20of%20Future%20Energy!5e0!3m2!1sru!2sus!4v1762767698817!5m2!1sru!2sus" width="100%" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  </div>
+
+</main>
+
+
+
+<!-- FOOTER -->
+<footer class="text-center text-white py-3 mt-5" style="background-color:#2E86C1;">
+  <p class="mb-0">&copy; 2025 EventGo. All rights reserved.</p>
+</footer>
+
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="script.js"></script>
+<script>
+$(document).ready(function(){
+  // update cart badge
+  const CART_KEY = 'eventgo_cart';
+  function updateCartCount() {
+    const cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+    const count = cart.reduce((sum, i) => sum + (i.qty || 1), 0);
+    $('#cart-count').text(count);
+  }
+  updateCartCount();
+
+  $('#contact-form').submit(function(e){
+    e.preventDefault();
+    let valid = true;
+
+    const $name = $('#name');
+    const $email = $('#email');
+    const $message = $('#message');
+
+    $name.removeClass('error');
+    $email.removeClass('error');
+    $message.removeClass('error');
+
+    if($name.val().trim() === '') {
+      $name.addClass('error').fadeOut(100).fadeIn(100);
+      valid = false;
+    }
+    if($email.val().trim() === '' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($email.val())) {
+      $email.addClass('error').fadeOut(100).fadeIn(100);
+      valid = false;
+    }
+    if($message.val().trim() === '') {
+      $message.addClass('error').fadeOut(100).fadeIn(100);
+      valid = false;
+    }
+
+    if(valid) {
+      alert('Message sent! Thank you.');
+      $name.val(''); $email.val(''); $message.val('');
+    }
+  });
+});
+</script>
+
+</body>
+</html>

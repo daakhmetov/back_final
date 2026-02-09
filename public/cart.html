@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EventGo - Cart</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      text-align: center;
+      line-height: 26px;
+      border-radius: 4px;
+    }
+    .remove-btn {
+      color: red;
+      cursor: pointer;
+    }
+    .grand-total {
+      text-align: right;
+      font-weight: 700;
+      font-size: 1.2rem;
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<nav class="navbar navbar-expand-lg" style="background-color:#2E86C1;">
+  <div class="container">
+    <a class="navbar-brand text-white fw-bold" href="index.html">EventGo</a>
+    <button class="navbar-toggler bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav ms-auto align-items-center">
+        <li class="nav-item"><a class="nav-link text-white" href="index.html">Home</a></li>
+        <li class="nav-item"><a class="nav-link text-white" href="events.html">Events</a></li>
+        <li class="nav-item"><a class="nav-link text-white" href="mytickets.html">My Tickets</a></li>
+        <li class="nav-item">
+          <a class="nav-link text-white" href="cart.html">Cart
+            <span id="cart-count" class="badge bg-light text-dark ms-1">0</span>
+          </a>
+        </li>
+        <li class="nav-item"><a class="nav-link text-white" href="checkout.html">Checkout</a></li>
+        <li class="nav-item"><a class="nav-link text-white" href="contact.html">Contact</a></li>
+      </ul>
+            <button id="theme-toggle" class="btn btn-light btn-sm">Dark Mode</button> 
+    </div>
+  </div>
+</nav>
+
+<main class="container my-5">
+
+  <h1 class="fw-bold mb-4">Your Cart</h1>
+
+  <div class="table-responsive">
+    <table class="table align-middle" id="cart-table">
+      <thead class="table-light">
+        <tr>
+          <th>Name</th>
+          <th>Category</th>
+          <th>Price</th>
+          <th>Qty</th>
+          <th>Subtotal</th>
+          <th>Remove</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- JS will populate rows here -->
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grand-total mb-5" id="grand-total">Total: $0</div>
+
+  <div class="text-end">
+    <a href="checkout.html" class="btn btn-primary">Proceed to Checkout</a>
+  </div>
+
+</main>
+
+<!-- FOOTER -->
+<footer class="text-center text-white py-3 mt-5" style="background-color:#2E86C1;">
+  <p class="mb-0">&copy; 2025 EventGo. All rights reserved.</p>
+</footer>
+
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="script.js"></script>
+<script>
+(function() {
+  const CART_KEY = 'eventgo_cart';
+
+  function readCart() {
+    try {
+      const raw = localStorage.getItem(CART_KEY);
+      const cart = raw ? JSON.parse(raw) : [];
+      // Backward compatibility (older version used `id`)
+      cart.forEach(i => {
+        if (!i.eventId && i.id) i.eventId = i.id;
+      });
+      return cart;
+    } catch(e) {
+      console.error('Cart read error', e);
+      return [];
+    }
+  }
+
+  function writeCart(cart) {
+    localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  }
+
+  function updateCartCount() {
+    const cart = readCart();
+    const count = cart.reduce((sum, i) => sum + (i.qty || 1), 0);
+    $('#cart-count').text(count);
+  }
+
+  function renderCart() {
+    const cart = readCart();
+    const $tbody = $('#cart-table tbody');
+    $tbody.empty();
+    let total = 0;
+
+    cart.forEach(item => {
+      const subtotal = item.price * item.qty;
+      total += subtotal;
+
+      const $row = $(`
+        <tr data-event-id="${item.eventId}">
+          <td>${item.name}</td>
+          <td>${item.category}</td>
+          <td>$${item.price}</td>
+          <td>
+            <div class="d-flex align-items-center">
+              <button class="btn btn-secondary btn-sm qty-btn decrease">-</button>
+              <span class="mx-2 qty">${item.qty}</span>
+              <button class="btn btn-secondary btn-sm qty-btn increase">+</button>
+            </div>
+          </td>
+          <td class="subtotal">$${subtotal}</td>
+          <td><span class="remove-btn">Remove</span></td>
+        </tr>
+      `);
+
+      $tbody.append($row);
+    });
+
+    $('#grand-total').text('Total: $' + total);
+  }
+
+  function changeQty(eventId, delta) {
+    const cart = readCart();
+    const item = cart.find(i => i.eventId === eventId);
+    if (item) {
+      item.qty += delta;
+      if (item.qty < 1) item.qty = 1;
+      writeCart(cart);
+      renderCart();
+      updateCartCount();
+    }
+  }
+
+  function removeItem(eventId) {
+    let cart = readCart();
+    cart = cart.filter(i => i.eventId !== eventId);
+    writeCart(cart);
+    renderCart();
+    updateCartCount();
+  }
+
+  // Event handlers
+  $(document).on('click', '.increase', function() {
+    const eventId = $(this).closest('tr').data('event-id');
+    changeQty(eventId, +1);
+  });
+
+  $(document).on('click', '.decrease', function() {
+    const eventId = $(this).closest('tr').data('event-id');
+    changeQty(eventId, -1);
+  });
+
+  $(document).on('click', '.remove-btn', function() {
+    const eventId = $(this).closest('tr').data('event-id');
+    removeItem(eventId);
+  });
+
+  $(document).ready(function() {
+    renderCart();
+    updateCartCount();
+  });
+
+})();
+</script>
+
+</body>
+</html>

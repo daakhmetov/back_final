@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EventGo - Checkout</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- HEADER -->
+<nav class="navbar navbar-expand-lg" style="background-color:#2E86C1;">
+  <div class="container">
+    <a class="navbar-brand text-white fw-bold" href="index.html">EventGo</a>
+    <button class="navbar-toggler bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav ms-auto align-items-center">
+        <li class="nav-item"><a class="nav-link text-white" href="index.html">Home</a></li>
+        <li class="nav-item"><a class="nav-link text-white" href="events.html">Events</a></li>
+        <li class="nav-item"><a class="nav-link text-white" href="mytickets.html">My Tickets</a></li>
+        <li class="nav-item">
+          <a class="nav-link text-white" href="cart.html">Cart
+            <span id="cart-count" class="badge bg-light text-dark ms-1">0</span>
+          </a>
+        </li>
+        <li class="nav-item"><a class="nav-link text-white" href="checkout.html">Checkout</a></li>
+        <li class="nav-item"><a class="nav-link text-white" href="contact.html">Contact</a></li>
+      </ul>
+            <button id="theme-toggle" class="btn btn-light btn-sm">Dark Mode</button> 
+    </div>
+  </div>
+</nav>
+
+<main class="container my-5">
+
+  <h1 class="fw-bold mb-4">Checkout</h1>
+  <p class="text-muted mb-4">Review your order and complete payment.</p>
+
+  <div class="table-responsive">
+    <table class="table align-middle" id="checkout-table">
+      <thead class="table-light">
+        <tr>
+          <th>Name</th>
+          <th>Category</th>
+          <th>Price</th>
+          <th>Qty</th>
+          <th>Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grand-total mb-4" id="grand-total">Total: $0</div>
+
+  <div class="text-end">
+    <button id="pay-btn" class="btn btn-success">Pay Now</button>
+  </div>
+
+</main>
+
+<!-- FOOTER -->
+<footer class="text-center text-white py-3 mt-5" style="background-color:#2E86C1;">
+  <p class="mb-0">&copy; 2025 EventGo. All rights reserved.</p>
+</footer>
+
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="script.js"></script>
+<script>
+(function() {
+  const CART_KEY = 'eventgo_cart';
+
+  function readCart() {
+    try {
+      const raw = localStorage.getItem(CART_KEY);
+      const cart = raw ? JSON.parse(raw) : [];
+      // Backward compatibility (older version used `id`)
+      cart.forEach(i => {
+        if (!i.eventId && i.id) i.eventId = i.id;
+      });
+      return cart;
+    } catch(e) {
+      console.error('Cart read error', e);
+      return [];
+    }
+  }
+
+  function updateCartCount() {
+    const cart = readCart();
+    const count = cart.reduce((sum, i) => sum + (i.qty || 1), 0);
+    $('#cart-count').text(count);
+  }
+
+  function renderCheckout() {
+    const cart = readCart();
+    const $tbody = $('#checkout-table tbody');
+    $tbody.empty();
+    let total = 0;
+
+    cart.forEach(item => {
+      const subtotal = item.price * item.qty;
+      total += subtotal;
+      const $row = $(`
+        <tr>
+          <td>${item.name}</td>
+          <td>${item.category}</td>
+          <td>$${item.price}</td>
+          <td>${item.qty}</td>
+          <td>$${subtotal}</td>
+        </tr>
+      `);
+      $tbody.append($row);
+    });
+
+    $('#grand-total').text('Total: $' + total);
+  }
+
+  $(document).ready(function() {
+    renderCheckout();
+    updateCartCount();
+
+    $('#pay-btn').click(async function() {
+      const cart = readCart();
+      if (cart.length === 0) {
+        alert('Your cart is empty!');
+        return;
+      }
+
+      if (!window.EventGo?.getToken?.()) {
+        alert('Please login first (Login / Register button in the navbar).');
+        return;
+      }
+
+      const $btn = $('#pay-btn');
+      $btn.prop('disabled', true).text('Processing...');
+
+      try {
+        // Create one ticket per quantity
+        for (const item of cart) {
+          const qty = item.qty || 1;
+          for (let i = 0; i < qty; i++) {
+            await window.EventGo.apiFetch('/tickets', {
+              method: 'POST',
+              body: JSON.stringify({ eventId: item.eventId, price: item.price }),
+            });
+          }
+        }
+
+        alert('Payment successful! Your tickets were created.');
+        localStorage.removeItem(CART_KEY);
+        renderCheckout();
+        updateCartCount();
+      } catch (e) {
+        alert('Checkout failed: ' + (e?.message || 'Unknown error'));
+      } finally {
+        $btn.prop('disabled', false).text('Pay Now');
+      }
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
